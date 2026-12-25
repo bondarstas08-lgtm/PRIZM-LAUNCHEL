@@ -1,6 +1,8 @@
 
 name: Build PRIZMA LAUNCHER APK
-
+concurrency:
+  group: prizma-build-${{ github.ref }}
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
@@ -146,4 +148,4 @@ jobs:
         with:
           name: PRIZMA-LAUNCHER-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-concurrency: 
+concurrency:
