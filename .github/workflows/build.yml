@@ -1,0 +1,149 @@
+
+name: Build PRIZMA LAUNCHER APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/java/com/prizma/launcher
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "PRIZMA"
+          include(":app")
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.prizma.launcher'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.prizma.launcher'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@android:style/Theme.Material.NoActionBar"
+                  android:label="PRIZMA LAUNCHER"
+                  android:usesCleartextTraffic="false">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/prizma/launcher/MainActivity.java <<'EOF'
+          package com.prizma.launcher;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.view.Gravity;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+
+          public class MainActivity extends Activity {
+              @Override
+              public void onCreate(Bundle b) {
+                  super.onCreate(b);
+
+                  LinearLayout root = new LinearLayout(this);
+                  root.setOrientation(1);
+                  root.setGravity(Gravity.CENTER);
+                  root.setPadding(28, 28, 28, 28);
+                  root.setBackgroundColor(Color.rgb(12, 10, 22));
+
+                  TextView title = new TextView(this);
+                  title.setText("PRIZMA");
+                  title.setTextSize(38);
+                  title.setTextColor(Color.rgb(190, 100, 255));
+                  title.setTypeface(null, Typeface.BOLD);
+                  title.setGravity(Gravity.CENTER);
+
+                  TextView subtitle = new TextView(this);
+                  subtitle.setText("MINECRAFT JAVA LAUNCHER");
+                  subtitle.setTextSize(14);
+                  subtitle.setTextColor(Color.WHITE);
+                  subtitle.setGravity(Gravity.CENTER);
+
+                  TextView status = new TextView(this);
+                  status.setText("\nLauncher installed!\n\nMinecraft runtime is not installed yet.");
+                  status.setTextSize(16);
+                  status.setTextColor(Color.LTGRAY);
+                  status.setGravity(Gravity.CENTER);
+
+                  root.addView(title);
+                  root.addView(subtitle);
+                  root.addView(status);
+
+                  setContentView(root);
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRIZMA-LAUNCHER-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+concurrency: 
